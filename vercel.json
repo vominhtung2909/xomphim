@@ -1,0 +1,49 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist/client",
+  "functions": {
+    "api/index.ts": {
+      "includeFiles": "dist/server/**",
+      "maxDuration": 30
+    }
+  },
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.xomphim.top"
+        }
+      ],
+      "destination": "https://xomphim.top/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "xomphim.vercel.app"
+        }
+      ],
+      "destination": "https://xomphim.top/:path*",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/search",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/api/page",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/((?!assets/|api/index).*)",
+      "destination": "/api/index"
+    }
+  ]
+}
