@@ -1,10 +1,12 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import 'react';
-import 'react-dom/server';
-import 'react-router-dom';
+import { createRequire } from 'node:module';
 import { createSsrApp } from '../dist/server/server-app.mjs';
 
-// Cache the initialized Express SSR app across warm Vercel invocations
+const require = createRequire(import.meta.url);
+// Ép Vercel/Node nhận diện gói react & react-dom trong môi trường runtime
+require.resolve('react');
+require.resolve('react-dom/server');
+
 let appPromise: ReturnType<typeof createSsrApp> | null = null;
 
 function getApp() {
