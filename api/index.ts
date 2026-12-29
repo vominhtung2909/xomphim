@@ -1,4 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import 'react';
+import 'react-dom/server';
+import 'react-router-dom';
 import { createSsrApp } from '../dist/server/server-app.mjs';
 
 // Cache the initialized Express SSR app across warm Vercel invocations
