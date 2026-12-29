@@ -4,12 +4,7 @@
   "outputDirectory": "dist/client",
   "functions": {
     "api/index.ts": {
-      "includeFiles": [
-        "dist/server/**",
-        "node_modules/react/**",
-        "node_modules/react-dom/**",
-        "node_modules/react-router-dom/**"
-      ],
+      "includeFiles": "dist/server/**",
       "maxDuration": 30
     }
   },
