@@ -42,7 +42,7 @@
       "destination": "/api/index"
     },
     {
-      "source": "/((?!assets/|api/index).*)",
+      "source": "/((?!assets/|api/index|sw\\.js$|favicon\\.ico$).*)",
       "destination": "/api/index"
     }
   ]

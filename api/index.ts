@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { createSsrApp } from '../server-app.ts';
+import { createSsrApp } from '../dist/server/server-app.mjs';
 
 // Cache the initialized Express SSR app across warm Vercel invocations
 let appPromise: ReturnType<typeof createSsrApp> | null = null;
