@@ -555,8 +555,10 @@ async function fetchNguonc<T>(pathClean: string, ttlMs: number): Promise<T | nul
     const res = await fetch(url, {
       signal: controller.signal,
       headers: {
-        Accept: 'application/json',
-        'User-Agent': 'XomPhim-SSR/1.0 (+https://xomphim.top)',
+        Accept: 'application/json, text/plain, */*',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        Referer: 'https://phim.nguonc.com/',
       },
     });
     clearTimeout(timeout);
@@ -566,20 +568,22 @@ async function fetchNguonc<T>(pathClean: string, ttlMs: number): Promise<T | nul
     }
 
     if (res.status === 429 || !res.ok) {
-      // Serve stale cache gracefully when upstream rate-limits or hiccups
+      console.error(`[NguonC] HTTP ${res.status} for ${url}`);
       if (cached) return cached.data as T;
       return null;
     }
 
     const json = await res.json();
     if (!json || typeof json !== 'object') {
+      console.error(`[NguonC] Invalid JSON for ${url}`);
       return cached ? (cached.data as T) : null;
     }
 
     setCache(clean, json, ttlMs);
     return json as T;
-  } catch {
+  } catch (err) {
     clearTimeout(timeout);
+    console.error(`[NguonC] Fetch error for ${url}:`, err);
     if (cached) return cached.data as T;
     return null;
   }
@@ -861,16 +865,13 @@ export async function getSitemapMovies(): Promise<{ slug: string; lastmod?: stri
     return cached.data as { slug: string; lastmod?: string }[];
   }
 
-  const seen = new Set<string>();
   const out: { slug: string; lastmod?: string }[] = [];
-  const TOTAL_PAGES = 25;
-  const BATCH_SIZE = 5;
+  const seen = new Set<string>();
+  const batchSize = 5;
+  const maxPages = 25;
 
-  for (let start = 1; start <= TOTAL_PAGES; start += BATCH_SIZE) {
-    const pages = Array.from(
-      { length: Math.min(BATCH_SIZE, TOTAL_PAGES - start + 1) },
-      (_, idx) => start + idx
-    );
+  for (let start = 1; start <= maxPages; start += batchSize) {
+    const pages = Array.from({ length: Math.min(batchSize, maxPages - start + 1) }, (_, i) => start + i);
     const results = await Promise.all(pages.map((p) => getNewMovies(p)));
     let reachedEnd = false;
     for (const res of results) {
@@ -888,15 +889,10 @@ export async function getSitemapMovies(): Promise<{ slug: string; lastmod?: stri
           });
         }
       }
-      if (res.paginate.current_page >= res.paginate.total_page) {
-        reachedEnd = true;
-      }
     }
     if (reachedEnd) break;
   }
 
-  if (out.length > 0) {
-    setCache(cacheKey, out, SITEMAP_CACHE_TTL_MS);
-  }
+  setCache(cacheKey, out, SITEMAP_CACHE_TTL_MS);
   return out;
 }
