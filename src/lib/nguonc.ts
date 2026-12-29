@@ -21,7 +21,7 @@ const API_BASE_URL = (
 
 
 // Cache TTLs (ISR-style server-side caching)
-const LIST_CACHE_TTL_MS = 10 * 60 * 1000; // 10 phút cho trang chủ & danh sách
+const LIST_CACHE_TTL_MS = 30 * 60 * 1000; // 30 phút cho trang chủ & danh sách
 const DETAIL_CACHE_TTL_MS = 60 * 60 * 1000; // 1 giờ cho chi tiết phim
 const SITEMAP_CACHE_TTL_MS = 30 * 60 * 1000; // 30 phút cho sitemap
 const REQUEST_TIMEOUT_MS = 10_000; // 10 giây timeout
@@ -535,6 +535,7 @@ interface CacheEntry {
 }
 
 const serverCache = new Map<string, CacheEntry>();
+const inFlightCache = new Map<string, Promise<unknown>>();
 
 function setCache(key: string, data: unknown, ttlMs: number): void {
   if (serverCache.size >= MAX_CACHE_ENTRIES) {
@@ -550,6 +551,60 @@ async function fetchNguonc<T>(pathClean: string, ttlMs: number): Promise<T | nul
   if (cached && cached.expiresAt > Date.now()) {
     return cached.data as T;
   }
+
+  const existing = inFlightCache.get(clean);
+  if (existing) {
+    return existing as Promise<T | null>;
+  }
+
+  const task = (async (): Promise<T | null> => {
+    const url = `${API_BASE_URL}/${clean}`;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+    try {
+      const res = await fetch(url, {
+        signal: controller.signal,
+        headers: {
+          Accept: 'application/json, text/plain, */*',
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+          Referer: 'https://phim.nguonc.com/',
+        },
+      });
+      clearTimeout(timeout);
+
+      if (res.status === 404 || res.status === 422) {
+        return null;
+      }
+
+      if (res.status === 429 || !res.ok) {
+        console.error(`[NguonC] HTTP ${res.status} for ${url}`);
+        if (cached) return cached.data as T;
+        return null;
+      }
+
+      const json = await res.json();
+      if (!json || typeof json !== 'object') {
+        console.error(`[NguonC] Invalid JSON for ${url}`);
+        return cached ? (cached.data as T) : null;
+      }
+
+      setCache(clean, json, ttlMs);
+      return json as T;
+    } catch (err) {
+      clearTimeout(timeout);
+      console.error(`[NguonC] Fetch error for ${url}:`, err);
+      if (cached) return cached.data as T;
+      return null;
+    } finally {
+      inFlightCache.delete(clean);
+    }
+  })();
+
+  inFlightCache.set(clean, task);
+  return task;
+}
 
   const url = `${API_BASE_URL}/${clean}`;
   const controller = new AbortController();
