@@ -14,7 +14,11 @@ export const SITE_URL = 'https://xomphim.top';
 export const SITE_NAME = 'Xóm Phim';
 export const CONTACT_EMAIL = 'contact@xomphim.top';
 export const TELEGRAM_URL = 'https://t.me/+NikcMc8yA4JlM2Y1';
-const API_BASE_URL = 'https://phim.nguonc.com/api';
+const API_BASE_URL = (
+  process.env.NGUONC_API_BASE_URL ||
+  'https://xomphim-nguonc-proxy.xom-phim.workers.dev'
+).replace(/\/+$/, '');
+
 
 // Cache TTLs (ISR-style server-side caching)
 const LIST_CACHE_TTL_MS = 10 * 60 * 1000; // 10 phút cho trang chủ & danh sách
